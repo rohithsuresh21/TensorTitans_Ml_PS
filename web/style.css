@@ -1,6 +1,6 @@
-@font-face{font-family:Display;src:url(vendor/display.woff2) format("woff2");font-weight:800;font-display:swap}
-@font-face{font-family:Body;src:url(vendor/body.woff2) format("woff2");font-weight:400;font-display:swap}
-@font-face{font-family:Body;src:url(vendor/bold.woff2) format("woff2");font-weight:600;font-display:swap}
+@font-face{font-family:Display;src:url(lib/display.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:Body;src:url(lib/body.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:Body;src:url(lib/bold.woff2) format("woff2");font-weight:600;font-display:swap}
 :root{--night:#0b1226;--slab:#141e3a;--line:#2a3860;--paper:#eef1f8;--dim:#9aa6c6;--tape:#ffcc00;--alarm:#ff3d2e;--scan:#5ce1ff}
 *{box-sizing:border-box;margin:0;padding:0}
 [hidden]{display:none!important}

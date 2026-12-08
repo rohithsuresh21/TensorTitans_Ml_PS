@@ -1,6 +1,6 @@
 // Playable warehouse. The zone, hands-up and fall tests mirror app/engine.py and run
 // on the keypoints as seen by the fixed camera (the inset), not on the 3D scene.
-import * as T from './vendor/three.module.min.js';
+import * as T from './lib/three.module.min.js';
 
 const $ = id => document.getElementById(id);
 const canvas = $('world'), header = $('top'), still = matchMedia('(prefers-reduced-motion: reduce)').matches;
