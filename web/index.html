@@ -1,7 +1,96 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>SentinelIQ: draw a zone, get alerted</title><link rel="stylesheet" href="base.css">
-<style>:root{--bg:#1a1410;--fg:#f6eee3;--ac:#ffb000;--on:#1a1410;--panel:#261e18;--line:#4d3d2e}#view{width:100%;aspect-ratio:4/3;background:#000;display:block;cursor:crosshair}#alerts{list-style:none;max-height:20rem;overflow:auto}#alerts li{display:flex;gap:.6rem;align-items:center;margin-bottom:.5rem}#alerts img{width:90px}.grid{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}@media(max-width:800px){.grid{grid-template-columns:1fr}}</style></head><body>
-<header><canvas id="hero" aria-hidden="true"></canvas><div class="title"><h1>Draw a line nobody should cross</h1><p>SentinelIQ watches a camera or video, and records the moment a person steps into your restricted zone. Detection runs in your browser; no footage is uploaded.</p><p class="row"><a class="btn" href="#app">Open the monitor</a></p></div></header>
-<main><section id="app" class="grid"><div><canvas id="view" width="640" height="480" aria-label="Camera view. Click to place zone corners."></canvas><div class="row"><button id="cam" disabled>Use camera</button><button id="vid" disabled>Open a video</button><button id="clear">Clear zone</button><input id="file" type="file" accept="video/*" hidden></div><p id="status" role="status">Loading the detector (10 MB).</p></div>
-<div class="panel"><h2>Intrusions</h2><ul id="alerts" aria-live="polite"><li>None yet. Click the video to place at least three zone corners.</li></ul></div></section>
-<section><h2>Beyond this demo</h2><p>The Python system in the repository adds pose-based fall and hands-up states, carried-item rescans, Telegram alerts and RTSP cameras. This page uses the smaller YOLO11n detector for people only.</p></section></main>
-<footer>TensorTitans ML. <a href="https://github.com/rohithsuresh21/TensorTitans_Ml_PS">Code</a>. Detector: Ultralytics YOLO11n (AGPL-3.0).</footer><script type="module" src="app.js"></script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SentinelIQ: draw a zone, get alerted</title>
+<meta name="description" content="Draw a restricted zone, walk into it, and answer the alert. An interactive demo of the SentinelIQ vision security system.">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<nav><a class="mark" href="#top"><i></i>SentinelIQ</a><span><a href="#pose">Pose rules</a><a href="#zone">Zone test</a><a href="#monitor">Your camera</a></span></nav>
+
+<header id="top">
+  <canvas id="world" aria-label="3D warehouse. Click the floor to walk there. Drag sideways to turn the view."></canvas>
+  <div id="handles"></div>
+
+  <div class="intro">
+    <h1>Cross the tape.<br>See what happens.</h1>
+    <p>This warehouse is yours. Click the floor to walk, click a worker to knock them over, pull the yellow corners to move the restricted zone, and answer the alert when it arrives.</p>
+  </div>
+
+  <figure class="feed">
+    <canvas id="cctv" width="640" height="360" aria-label="What the camera model sees"></canvas>
+    <figcaption><b id="state">Armed, zone clear</b><span>Camera 1</span></figcaption>
+  </figure>
+
+  <div class="phone" id="phone" role="alertdialog" aria-label="Alert" hidden>
+    <strong id="ptype">ZONE BREACH</strong>
+    <img id="pshot" alt="Snapshot of the intrusion">
+    <p id="ptext"></p>
+    <div class="keys" id="pkeys">
+      <button data-a="911" class="wide red">Call 911</button>
+      <button data-a="Police">Police</button>
+      <button data-a="Ambulance">Ambulance</button>
+      <button data-a="dismiss" class="wide quiet">False alarm, dismiss</button>
+    </div>
+  </div>
+
+  <div class="dock">
+    <button id="b-enter" class="primary">Walk into the zone</button>
+    <button id="b-hands" aria-pressed="false">Raise hands</button>
+    <button id="b-fall" aria-pressed="false">Fall down</button>
+    <button id="b-arm" aria-pressed="true">Armed</button>
+    <button id="b-sound" aria-pressed="false">Sound off</button>
+  </div>
+  <p class="note">Simulation of the intended behaviour, with short timers. Nothing is sent or called.</p>
+</header>
+
+<main>
+<section id="pose">
+  <div class="head"><h2>Bend the body.<br>Watch the rules fire.</h2><p>Grab any joint and pull. These are the same tests the Python engine runs on each detected person. Here a person counts as fainted after 3 seconds; the engine waits 30.</p></div>
+  <div class="lab">
+    <canvas id="doll" aria-label="Draggable figure"></canvas>
+    <div class="side">
+      <div class="row"><button data-pose="stand">Stand</button><button data-pose="hands">Hands up</button><button data-pose="crouch">Crouch</button><button data-pose="fall" class="primary">Let go</button></div>
+      <ul class="rules">
+        <li id="r-hands"><b>Hands up</b><span>A wrist is above its shoulder</span></li>
+        <li id="r-wide"><b>Lying shape</b><span>Box width ÷ height is over 1.1: <em id="ratio">0.00</em></span></li>
+        <li id="r-nose"><b>Head low</b><span>The nose is below the hips</span></li>
+      </ul>
+      <p class="verdict" id="verdict" aria-live="polite">Standing</p>
+      <div class="bar"><i id="downbar"></i></div>
+    </div>
+  </div>
+</section>
+
+<section id="zone">
+  <div class="head"><h2>Only the feet count.</h2><p>A person is inside when the bottom centre of their box is inside the zone. Drag the person or a corner. A line is cast from that point: an odd number of crossings means inside.</p></div>
+  <canvas id="geo" aria-label="Drag the person or the zone corners"></canvas>
+  <p class="verdict" id="geoverdict" aria-live="polite"></p>
+</section>
+
+<section id="monitor">
+  <div class="head"><h2>Now point it at you.</h2><p>A real YOLO11n detector runs in this browser. Your footage is not uploaded. Click the picture to place zone corners, or drag them.</p></div>
+  <div class="room">
+    <div>
+      <div class="screen"><canvas id="view" width="640" height="480" aria-label="Camera view. Click to place zone corners."></canvas><p id="empty">No picture yet. Start your camera or open a video.</p></div>
+      <div class="row"><button id="cam" class="primary" disabled>Use camera</button><button id="vid" disabled>Open a video</button><button id="clear">Clear zone</button><input id="file" type="file" accept="video/*" hidden></div>
+      <p id="status" role="status">Loading the detector (10 MB).</p>
+    </div>
+    <div class="log"><h3>Intrusions</h3><ul id="alerts" aria-live="polite"><li>None yet. Draw a zone with at least three corners, then step into it.</li></ul></div>
+  </div>
+</section>
+
+<section class="more">
+  <h2>The full system</h2>
+  <p>The repository runs YOLOv11 pose detection on CCTV and RTSP feeds, scans what an intruder is carrying, saves evidence and sends Telegram alerts that a person confirms or dismisses.</p>
+  <p><a class="btn primary" href="https://github.com/rohithsuresh21/TensorTitans_Ml_PS">Read the code</a></p>
+</section>
+</main>
+<footer>Built by TensorTitans ML. Browser detector: Ultralytics YOLO11n (AGPL-3.0).</footer>
+<script type="module" src="sim.js"></script>
+<script type="module" src="lab.js"></script>
+<script type="module" src="monitor.js"></script>
+</body>
+</html>

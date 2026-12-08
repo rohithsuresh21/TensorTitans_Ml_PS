@@ -16,7 +16,7 @@
 
 ## ✨ What it does
 
-A computer-vision security system for CCTV and RTSP feeds. The browser demo detects people entering a zone you draw; the Python system adds the features below.
+A computer-vision security system for CCTV and RTSP feeds. The browser demo has a playable warehouse that simulates the alert flow, draggable pose and zone explainers, and a live detector for people entering a zone you draw. The Python system adds the features below.
 
 | | Feature | Detail |
 |:-:|---|---|
