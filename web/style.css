@@ -76,7 +76,7 @@ section{padding:6rem clamp(1rem,6vw,6rem);max-width:1400px;margin:auto}
 .bar i{display:block;height:100%;width:0;background:var(--alarm)}
 .room{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr);gap:1.5rem}
 .screen{position:relative;border:10px solid #1d2846;border-radius:14px;background:#04070f;overflow:hidden}
-#view{width:100%;aspect-ratio:4/3;display:block;cursor:crosshair;touch-action:none}
+#view{width:100%;height:auto;margin:auto;display:block;cursor:crosshair;touch-action:none}
 #empty{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:1rem;max-width:none;color:var(--dim);pointer-events:none}
 .room .row{margin-top:.8rem}
 .log{background:var(--slab);border-radius:12px;padding:1.2rem;min-width:0}

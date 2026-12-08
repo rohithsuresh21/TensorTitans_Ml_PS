@@ -19,6 +19,6 @@ let held=null;const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-
 cv.onpointerdown=e=>{const p=at(e);held=zone.find(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<18);if(!held){held=p;zone.push(p)}cv.setPointerCapture(e.pointerId)};
 cv.onpointermove=e=>{if(held){const p=at(e);held[0]=p[0];held[1]=p[1];boxes.forEach(b=>b.in=zone.length>2&&inPoly(b.x+b.w/2,b.y+b.h))}};
 cv.onpointerup=cv.onpointercancel=()=>held=null;$('clear').onclick=()=>zone=[];
-async function start(){await video.play();$('empty').hidden=true;cv.height=640*video.videoHeight/video.videoWidth;cv.style.aspectRatio=`${cv.width}/${cv.height}`;zone=[];boxes=[];$('status').textContent='Watching. Click the picture to draw the zone.'}
+async function start(){await video.play();$('empty').hidden=true;cv.style.maxWidth=`calc(75vh * ${video.videoWidth/video.videoHeight})`;cv.height=640*video.videoHeight/video.videoWidth;cv.style.aspectRatio=`${cv.width}/${cv.height}`;zone=[];boxes=[];$('status').textContent='Watching. Click the picture to draw the zone.'}
 $('cam').onclick=async()=>{try{video.srcObject=await navigator.mediaDevices.getUserMedia({video:true});await start()}catch{$('status').textContent='Camera access was blocked. Allow it in the browser, or open a video.'}};
 $('vid').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;video.srcObject=null;video.src=URL.createObjectURL(f);try{await start()}catch{$('status').textContent='That video would not play. Try an MP4 or WebM file.'}};
