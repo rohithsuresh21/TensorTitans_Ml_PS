@@ -6,7 +6,7 @@ return(t,mx)=>{sweep.rotation.z=t;people.forEach((p,i)=>{const r=3+Math.sin(t*.4
 const $=id=>document.getElementById(id),cv=$('view'),x=cv.getContext('2d'),video=document.createElement('video');video.muted=true;video.playsInline=true;video.loop=true;
 const S=416,off=document.createElement('canvas');off.width=off.height=S;const ox=off.getContext('2d',{willReadFrequently:true});
 let ort,session,zone=[],boxes=[],busy=false,inside=false,last=0;
-try{ort=await import('./vendor/ort.wasm.min.mjs');ort.env.wasm.wasmPaths=new URL('./vendor/',import.meta.url).href;ort.env.wasm.numThreads=1;session=await ort.InferenceSession.create('yolo11n.onnx');$('cam').disabled=$('vid').disabled=false;$('status').textContent='Ready. Choose a camera or a video.'}catch(e){console.error(e);$('status').textContent='The detector did not load. Reload the page.'}
+try{ort=await import('./vendor/ort.wasm.min.mjs');ort.env.wasm.wasmPaths=new URL('./vendor/',import.meta.url).href;ort.env.wasm.proxy=true;ort.env.wasm.numThreads=crossOriginIsolated?Math.max(1,Math.min(4,(navigator.hardwareConcurrency||2)-1)):1;session=await ort.InferenceSession.create('yolo11n.onnx');$('cam').disabled=$('vid').disabled=false;$('status').textContent='Ready. Choose a camera or a video.'}catch(e){console.error(e);$('status').textContent='The detector did not load. Reload the page.'}
 const inPoly=(px,py)=>zone.reduce((c,[ax,ay],i)=>{const[bx,by]=zone[(i+1)%zone.length];return(ay>py)!==(by>py)&&px<(bx-ax)*(py-ay)/(by-ay)+ax?!c:c},false);
 async function detect(){busy=true;const k=Math.min(S/cv.width,S/cv.height);ox.fillStyle='#727272';ox.fillRect(0,0,S,S);ox.drawImage(video,0,0,cv.width*k,cv.height*k);
  const d=ox.getImageData(0,0,S,S).data,inp=new Float32Array(3*S*S);for(let i=0;i<S*S;i++)for(let c=0;c<3;c++)inp[c*S*S+i]=d[i*4+c]/255;
@@ -20,6 +20,6 @@ function draw(){requestAnimationFrame(draw);x.clearRect(0,0,cv.width,cv.height);
  boxes.forEach(b=>{x.strokeStyle=b.in?'#ff4d2e':'#7dffb0';x.strokeRect(b.x,b.y,b.w,b.h)});if(live&&hit&&!inside&&performance.now()-last>3000){log();last=performance.now()}inside=hit}
 draw();
 cv.onclick=e=>{const r=cv.getBoundingClientRect();zone.push([(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height])};$('clear').onclick=()=>zone=[];
-async function start(){await video.play();cv.height=640*video.videoHeight/video.videoWidth;cv.style.aspectRatio=`${cv.width}/${cv.height}`;zone=[];boxes=[];$('status').textContent='Watching. Click the picture to draw the zone.'}
+async function start(){await video.play();window.busy=true;cv.height=640*video.videoHeight/video.videoWidth;cv.style.aspectRatio=`${cv.width}/${cv.height}`;zone=[];boxes=[];$('status').textContent='Watching. Click the picture to draw the zone.'}
 $('cam').onclick=async()=>{try{video.srcObject=await navigator.mediaDevices.getUserMedia({video:true});await start()}catch{$('status').textContent='Camera access was blocked. Allow it in the browser, or open a video.'}};
 $('vid').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;video.srcObject=null;video.src=URL.createObjectURL(f);try{await start()}catch{$('status').textContent='That video would not play. Try an MP4 or WebM file.'}};
