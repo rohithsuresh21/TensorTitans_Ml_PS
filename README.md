@@ -60,7 +60,7 @@ docker compose up
 
 <div align="center">
 
-Built by **[Rohith M S](https://github.com/rohithsuresh21)** · IIT Indore
+Built by **TensorTitans ML**, with [Rohith M S](https://github.com/rohithsuresh21)
 
 <img width="100%" alt="" src="https://capsule-render.vercel.app/api?type=waving&color=0:ffb000,100:1a1410&height=100&section=footer"/>
 
