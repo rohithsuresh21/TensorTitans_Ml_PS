@@ -1,8 +1,4 @@
-import {hero} from './hero.js';
-hero((T,g)=>{const grid=new T.GridHelper(26,26,0x6b543a,0x3d3024);g.add(grid);const ring=new T.Mesh(new T.RingGeometry(4,4.12,64),new T.MeshBasicMaterial({color:0xffb000,side:2}));ring.rotation.x=-Math.PI/2;g.add(ring);
-const sweep=new T.Mesh(new T.CircleGeometry(11,32,0,.6),new T.MeshBasicMaterial({color:0xffb000,transparent:true,opacity:.18,side:2}));sweep.rotation.x=-Math.PI/2;g.add(sweep);
-const people=[0,1,2,3,4].map(i=>{const m=new T.Mesh(new T.CapsuleGeometry(.3,.9),new T.MeshBasicMaterial({color:0xf6eee3,wireframe:true}));g.add(m);return m});
-return(t,mx)=>{sweep.rotation.z=t;people.forEach((p,i)=>{const r=3+Math.sin(t*.4+i*2)*3.5,a=i*1.3+t*.15;p.position.set(Math.cos(a)*r,.8,Math.sin(a)*r);p.material.color.set(r<4?0xff4d2e:0xf6eee3)});g.rotation.set(.55,mx*.8,0);g.position.y=-1}});
+// Real person detection (YOLO11n, ONNX) on the visitor's camera or video.
 const $=id=>document.getElementById(id),cv=$('view'),x=cv.getContext('2d'),video=document.createElement('video');video.muted=true;video.playsInline=true;video.loop=true;
 const S=416,off=document.createElement('canvas');off.width=off.height=S;const ox=off.getContext('2d',{willReadFrequently:true});
 let ort,session,zone=[],boxes=[],busy=false,inside=false,last=0;
@@ -16,10 +12,13 @@ async function detect(){busy=true;const k=Math.min(S/cv.width,S/cv.height);ox.fi
  boxes=found.sort((p,q)=>q.s-p.s).filter((b,i,all)=>!all.slice(0,i).some(c=>iou(b,c)>.5));boxes.forEach(b=>b.in=zone.length>2&&inPoly(b.x+b.w/2,b.y+b.h));busy=false}
 function log(){const li=document.createElement('li'),im=new Image();im.src=cv.toDataURL('image/jpeg',.6);im.alt='Snapshot';li.append(im,new Date().toLocaleTimeString());const l=$('alerts');if(!l.querySelector('img'))l.replaceChildren();l.prepend(li);while(l.children.length>20)l.lastChild.remove()}
 function draw(){requestAnimationFrame(draw);x.clearRect(0,0,cv.width,cv.height);const live=video.readyState>=2;if(live){x.drawImage(video,0,0,cv.width,cv.height);if(!busy&&session)detect().catch(e=>{console.error(e);busy=false})}
- const hit=boxes.some(b=>b.in);if(zone.length){x.beginPath();zone.forEach(p=>x.lineTo(...p));x.closePath();x.lineWidth=2;x.strokeStyle=x.fillStyle=hit?'#ff4d2e':'#ffb000';x.stroke();x.globalAlpha=.18;x.fill();x.globalAlpha=1;zone.forEach(p=>x.fillRect(p[0]-3,p[1]-3,6,6))}
- boxes.forEach(b=>{x.strokeStyle=b.in?'#ff4d2e':'#7dffb0';x.strokeRect(b.x,b.y,b.w,b.h)});if(live&&hit&&!inside&&performance.now()-last>3000){log();last=performance.now()}inside=hit}
+ const hit=boxes.some(b=>b.in);if(zone.length){x.beginPath();zone.forEach(p=>x.lineTo(...p));x.closePath();x.lineWidth=2;x.strokeStyle=x.fillStyle=hit?'#ff3d2e':'#ffcc00';x.stroke();x.globalAlpha=.18;x.fill();x.globalAlpha=1;zone.forEach(p=>{x.beginPath();x.arc(p[0],p[1],7,0,7);x.fill()})}
+ boxes.forEach(b=>{x.lineWidth=3;x.strokeStyle=b.in?'#ff3d2e':'#5ce1ff';x.strokeRect(b.x,b.y,b.w,b.h)});if(live&&hit&&!inside&&performance.now()-last>3000){log();last=performance.now()}inside=hit}
 draw();
-cv.onclick=e=>{const r=cv.getBoundingClientRect();zone.push([(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height])};$('clear').onclick=()=>zone=[];
-async function start(){await video.play();window.busy=true;cv.height=640*video.videoHeight/video.videoWidth;cv.style.aspectRatio=`${cv.width}/${cv.height}`;zone=[];boxes=[];$('status').textContent='Watching. Click the picture to draw the zone.'}
+let held=null;const at=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*cv.width/r.width,(e.clientY-r.top)*cv.height/r.height]};
+cv.onpointerdown=e=>{const p=at(e);held=zone.find(q=>Math.hypot(q[0]-p[0],q[1]-p[1])<18);if(!held){held=p;zone.push(p)}cv.setPointerCapture(e.pointerId)};
+cv.onpointermove=e=>{if(held){const p=at(e);held[0]=p[0];held[1]=p[1];boxes.forEach(b=>b.in=zone.length>2&&inPoly(b.x+b.w/2,b.y+b.h))}};
+cv.onpointerup=cv.onpointercancel=()=>held=null;$('clear').onclick=()=>zone=[];
+async function start(){await video.play();$('empty').hidden=true;cv.height=640*video.videoHeight/video.videoWidth;cv.style.aspectRatio=`${cv.width}/${cv.height}`;zone=[];boxes=[];$('status').textContent='Watching. Click the picture to draw the zone.'}
 $('cam').onclick=async()=>{try{video.srcObject=await navigator.mediaDevices.getUserMedia({video:true});await start()}catch{$('status').textContent='Camera access was blocked. Allow it in the browser, or open a video.'}};
 $('vid').onclick=()=>$('file').click();$('file').onchange=async e=>{const f=e.target.files[0];if(!f)return;video.srcObject=null;video.src=URL.createObjectURL(f);try{await start()}catch{$('status').textContent='That video would not play. Try an MP4 or WebM file.'}};
