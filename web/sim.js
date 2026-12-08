@@ -211,7 +211,7 @@ function alert(kind) {
   $('ptext').textContent = `Camera: Camera 1\nZone: restricted bay\nTime: ${new Date().toLocaleTimeString()}\nFaints: ${count(s => s.fainted && s.inside)}  |  Intruders: ${count(s => s.inside)}  |  Hands up: ${count(s => s.handsUp)}`;
   keys.hidden = false; phone.hidden = true; void phone.offsetWidth; phone.hidden = false;
   for (const w of waves) { w.position.set(you.pos.x, .04, you.pos.z); w.userData.t = -waves.indexOf(w) * .25; }
-  navigator.vibrate?.(120);
+  if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(120);
 }
 keys.onclick = e => {
   const a = e.target.dataset.a; if (!a) return;
